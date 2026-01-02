@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Show/Hide & Toggle Classes — Single File Demo</title>
+  <style>
+    :root{
+      --bg:#f5f7fb;
+      --card:#fff;
+      --accent:#0366d6;
+      --muted:#6b7280;
+      --radius:10px;
+    }
+    body{font-family:Inter,system-ui,Arial; background:var(--bg); padding:32px;}
+    .container{max-width:900px;margin:0 auto}
+    h1{font-size:1.4rem;margin-bottom:8px}
+    p.lead{color:var(--muted);margin-top:0}
+
+    .card{background:var(--card);border-radius:var(--radius);box-shadow:0 6px 18px rgba(12,14,20,0.06);padding:18px;margin-top:18px}
+
+    .controls{display:flex;gap:8px;flex-wrap:wrap}
+    button{padding:8px 12px;border-radius:8px;border:1px solid rgba(0,0,0,0.06);background:white;cursor:pointer}
+
+    /* element we will show/hide */
+    .panel{padding:16px;border-radius:8px;border:1px dashed rgba(0,0,0,0.06);margin-top:12px;background:linear-gradient(180deg,#ffffff,#fbfdff)}
+
+    /* hidden utility class (keeps element in DOM) */
+    .hidden{display:none !important}
+
+    /* fade animation using opacity + transform */
+    .fade-enter{opacity:0;transform:translateY(-6px)}
+    .fade-enter.fade-active{opacity:1;transform:none;transition:all 220ms cubic-bezier(.2,.9,.2,1)}
+    .fade-exit{opacity:1}
+    .fade-exit.fade-active{opacity:0;transform:translateY(-6px);transition:all 180ms ease}
+
+    /* toggled class example: highlight */
+    .highlight{box-shadow:0 6px 18px rgba(3,102,214,0.08);border:1px solid rgba(3,102,214,0.18)}
+
+    /* small demo: dark mode via toggled class on body */
+    body.dark{--bg:#0f1724;--card:#0b1220;--accent:#6ee7b7;--muted:#9aa4b2;color:#e6eef6}
+    .muted{color:var(--muted)}
+
+    /* accessible accordion */
+    .accordion button{width:100%;text-align:left;background:transparent;border:none;padding:12px 8px;cursor:pointer;font-size:1rem}
+    .accordion .content{padding:12px 8px;border-top:1px solid rgba(0,0,0,0.06)}
+
+    /* small helpers */
+    .row{display:flex;gap:12px;align-items:center}
+    .spacer{flex:1}
+    code{background:#f3f4f6;padding:2px 6px;border-radius:6px;font-size:0.9em}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Show / Hide & Toggle CSS Classes — Single-file Demo</h1>
+    <p class="lead">Examples showing how to show/hide elements and toggle CSS classes dynamically using plain JavaScript (no libraries).</p>
+
+    <div class="card">
+      <h2>1) Show / Hide with buttons</h2>
+      <div class="controls">
+        <button id="btnShow">Show element</button>
+        <button id="btnHide">Hide element</button>
+        <button id="btnToggle">Toggle</button>
+      </div>
+
+      <div id="demoPanel" class="panel" role="region" aria-live="polite" aria-label="Demo panel">
+        This panel can be shown or hidden. It stays in the DOM when hidden (using a <code>.hidden</code> CSS utility).
+      </div>
+
+      <div style="margin-top:10px;font-size:0.9rem;color:var(--muted)">
+        Use <code>element.classList.add('hidden')</code>, <code>.remove('hidden')</code>, and <code>.toggle('hidden')</code>.
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>2) Toggle CSS class (highlight & dark mode)</h2>
+      <div class="row">
+        <button id="btnHighlight">Toggle highlight</button>
+        <button id="btnDark">Toggle dark mode</button>
+        <div class="spacer"></div>
+        <label><input id="chkAnimate" type="checkbox"> Animate fade</label>
+      </div>
+
+      <div id="classBox" class="panel" style="margin-top:12px;">This box will receive the <code>.highlight</code> class when toggled.</div>
+    </div>
+
+    <div class="card">
+      <h2>3) Accessible accordion (use <code>aria-expanded</code>)</h2>
+      <div class="accordion">
+        <div>
+          <button aria-expanded="false" class="acc-btn">Section A</button>
+          <div class="content hidden">Content A — this area is toggled with classes and the button's <code>aria-expanded</code>.</div>
+        </div>
+        <div>
+          <button aria-expanded="false" class="acc-btn">Section B</button>
+          <div class="content hidden">Content B — try keyboard navigation (Tab + Enter/Space).</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>4) Live examples & utility functions</h2>
+      <p class="muted">Open the console to see the helper functions being used (they're defined below).</p>
+      <pre style="background:#0b1220;color:#e6eef6;padding:10px;border-radius:6px;">// Helper usage examples (see app.js below)
+// show('#demoPanel')
+// hide(document.getElementById('demoPanel'))
+// toggleClass('#classBox', 'highlight')
+</pre>
+    </div>
+
+    <div style="margin-top:20px;text-align:center;color:var(--muted);font-size:0.9rem">Demo created by your friendly JavaScript helper ✨</div>
+  </div>
+
+  <script>
+    // Simple helpers: accept element or selector
+    function $(v){return typeof v === 'string' ? document.querySelector(v) : v}
+    function $all(v){return typeof v === 'string' ? document.querySelectorAll(v) : v}
+
+    // Show/hide functions (keeps element in DOM)
+    function show(el){
+      el = $(el);
+      if(!el) return;
+      el.classList.remove('hidden');
+      // optional: manage transition classes for a fade-in
+      if(animateEnabled) animateEnter(el);
+      el.setAttribute('aria-hidden','false');
+    }
+    function hide(el){
+      el = $(el);
+      if(!el) return;
+      if(animateEnabled){
+        animateExit(el).then(()=> el.classList.add('hidden'))
+      } else {
+        el.classList.add('hidden');
+      }
+      el.setAttribute('aria-hidden','true');
+    }
+    function toggle(el){
+      el = $(el);
+      if(!el) return;
+      if(el.classList.contains('hidden')) show(el); else hide(el);
+    }
+
+    // toggle arbitrary class
+    function toggleClass(el, cls){
+      el = $(el);
+      if(!el) return;
+      el.classList.toggle(cls);
+    }
+
+    // small animation helpers that add/remove classes and return a Promise
+    let animateEnabled = false;
+    function animateEnter(el){
+      el.classList.remove('fade-exit','fade-active');
+      el.classList.add('fade-enter');
+      // force reflow
+      void el.offsetWidth;
+      el.classList.add('fade-active');
+      // remove helper classes after transition
+      setTimeout(()=> el.classList.remove('fade-enter','fade-active'), 260);
+    }
+    function animateExit(el){
+      return new Promise(resolve=>{
+        el.classList.remove('fade-enter','fade-active');
+        el.classList.add('fade-exit');
+        // force reflow
+        void el.offsetWidth;
+        el.classList.add('fade-active');
+        setTimeout(()=>{
+          el.classList.remove('fade-exit','fade-active');
+          resolve();
+        }, 220);
+      })
+    }
+
+    // wire up controls
+    document.getElementById('btnShow').addEventListener('click', ()=> show('#demoPanel'))
+    document.getElementById('btnHide').addEventListener('click', ()=> hide('#demoPanel'))
+    document.getElementById('btnToggle').addEventListener('click', ()=> toggle('#demoPanel'))
+
+    document.getElementById('btnHighlight').addEventListener('click', ()=> toggleClass('#classBox','highlight'))
+    document.getElementById('btnDark').addEventListener('click', ()=> document.body.classList.toggle('dark'))
+
+    document.getElementById('chkAnimate').addEventListener('change',(e)=> animateEnabled = e.target.checked)
+
+    // accessible accordion behavior (progressive enhancement)
+    $all('.acc-btn').forEach(btn=>{
+      btn.addEventListener('click', ()=>{
+        const expanded = btn.getAttribute('aria-expanded') === 'true';
+        btn.setAttribute('aria-expanded', String(!expanded));
+        const content = btn.nextElementSibling;
+        if(content){
+          if(expanded) content.classList.add('hidden'); else content.classList.remove('hidden');
+        }
+      });
+
+      // keyboard support: Enter / Space
+      btn.addEventListener('keydown', (ev)=>{
+        if(ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); btn.click(); }
+      })
+    })
+
+    // Expose helpers to window for console exploration
+    window.show = show; window.hide = hide; window.toggle = toggle; window.toggleClass = toggleClass;
+  </script>
+</body>
+</html>
+=
